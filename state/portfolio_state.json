@@ -1,7 +1,7 @@
 {
-  "initialized": false,
-  "last_run_date": null,
-  "regime_is_green": null,
+  "initialized": true,
+  "last_run_date": "2026-12-22",
+  "regime_is_green": false,
   "trading_days_since_rebal": 0,
   "positions": {}
 }
