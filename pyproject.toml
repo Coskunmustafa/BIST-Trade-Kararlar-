@@ -1,0 +1,13 @@
+[project]
+name = "bist-signal-bot"
+version = "0.1.0"
+description = "BIST 100 Hybrid Swing Trade Backtest & Telegram Signal Bot"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "borsapy",
+    "pandas>=2.0",
+    "numpy>=1.26",
+    "yfinance>=0.2.50",
+    "matplotlib>=3.8",
+    "truststore>=0.9",
+]

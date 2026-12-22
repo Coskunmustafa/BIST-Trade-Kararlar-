@@ -1,0 +1,62 @@
+name: BIST 100 Daily Telegram Signal Bot
+
+on:
+  schedule:
+    # Mon-Fri at 15:30 UTC (18:30 Istanbul time, after BIST 18:10 close)
+    - cron: "30 15 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Sadece test (Telegram'a mesaj atma, state guncelleme)"
+        type: boolean
+        default: false
+      force:
+        description: "Bugun zaten calistiysa bile tekrar gonder"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  run-signal-bot:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --frozen --no-dev || uv sync --no-dev
+
+      - name: Run BIST 100 signal scan
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          NOTIFY_MODE: ${{ vars.NOTIFY_MODE || 'always' }}
+        run: |
+          ARGS=""
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            ARGS="$ARGS --dry-run"
+          fi
+          if [ "${{ inputs.force }}" = "true" ]; then
+            ARGS="$ARGS --force"
+          fi
+          uv run python scripts/run_daily_signal.py $ARGS
+
+      - name: Commit updated portfolio state
+        if: ${{ inputs.dry_run != true }}
+        run: |
+          git config user.name "bist-signal-bot[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -n "$(git status --porcelain state/portfolio_state.json)" ]; then
+            git add state/portfolio_state.json
+            git commit -m "chore(state): update BIST 100 portfolio state [skip ci]"
+            git push
+          else
+            echo "No state changes to commit."
+          fi
